@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Colheita de Café</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- FontAwesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js para Gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- jsPDF para exportação de PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+    <!-- Cabeçalho -->
+    <header>
+        <div class="logo">
+            <i class="fa-solid fa-mug-hot"></i>
+            <h1>Sistema AgroCafé</h1>
+        </div>
+        <div class="data-atual" id="data-header"></div>
+    </header>
+
+    <main class="container">
+        
+        <!-- Cartões Informativos (Dashboard) -->
+        <section class="dashboard fade-in">
+            <div class="card">
+                <i class="fa-solid fa-sack-dollar icone-card"></i>
+                <div>
+                    <h3>Lucro Total Acumulado</h3>
+                    <p id="dash-lucro">R$ 0,00</p>
+                </div>
+            </div>
+            <div class="card">
+                <i class="fa-solid fa-seedling icone-card"></i>
+                <div>
+                    <h3>Total de Sacos (Geral)</h3>
+                    <p id="dash-sacos">0</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bloco de Lançamento e Calculadora Semanal -->
+        <div class="grid-2 fade-in">
+            <!-- Formulário de Cadastro Diário -->
+            <section class="card form-section">
+                <h2><i class="fa-solid fa-plus-circle"></i> Lançar Colheita Diária</h2>
+                <form id="form-registro">
+                    <input type="hidden" id="registro-id">
+                    
+                    <div class="input-group">
+                        <label for="data">Data da Colheita</label>
+                        <input type="date" id="data" required>
+                    </div>
+
+                    <div class="grid-2-inputs">
+                        <div class="input-group">
+                            <label for="valor-saco">Valor do Saco (R$)</label>
+                            <input type="number" id="valor-saco" step="0.01" min="0" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="qtd-sacos">Qtd. de Sacos</label>
+                            <input type="number" id="qtd-sacos" step="0.5" min="0" required>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="qtd-pessoas">Número de Pessoas no Dia</label>
+                        <input type="number" id="qtd-pessoas" min="1" required>
+                    </div>
+
+                    <div class="totais-calculados">
+                        <p>Total do Dia: <strong id="calc-total">R$ 0,00</strong></p>
+                        <p>Por Pessoa Hoje: <strong id="calc-pessoa" class="destaque-azul">R$ 0,00</strong></p>
+                    </div>
+
+                    <button type="submit" class="btn-primary" id="btn-salvar">
+                        <i class="fa-solid fa-save"></i> Salvar Lançamento
+                    </button>
+                    <button type="button" class="btn-secondary hidden" id="btn-cancelar">Cancelar Edição</button>
+                </form>
+            </section>
+
+            <!-- Fechamento Semanal / Período -->
+            <section class="card fechamento-section">
+                <h2><i class="fa-solid fa-calendar-check"></i> Fechamento Semanal (Pagamento)</h2>
+                <p style="color: #666; font-size: 0.9rem; margin-bottom: 15px;">Escolha o período da semana para saber quanto pagar por pessoa no sábado.</p>
+                
+                <div class="grid-2-inputs">
+                    <div class="input-group">
+                        <label for="fechamento-inicio">Data Início</label>
+                        <input type="date" id="fechamento-inicio">
+                    </div>
+                    <div class="input-group">
+                        <label for="fechamento-fim">Data Fim</label>
+                        <input type="date" id="fechamento-fim">
+                    </div>
+                </div>
+
+                <div class="resultados-fechamento" id="resultados-fechamento">
+                    <p class="mensagem-vazio" style="padding: 10px; font-size: 0.9rem;">Selecione as datas para calcular a semana.</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- Gráfico e Filtros -->
+        <div class="grid-2 fade-in">
+            <!-- Gráfico -->
+            <section class="card chart-section">
+                <h2><i class="fa-solid fa-chart-line"></i> Ganhos Diários</h2>
+                <canvas id="graficoGanhos"></canvas>
+            </section>
+
+            <!-- Ferramentas e Exportação -->
+            <section class="card tools-section" style="display: flex; flex-direction: column; justify-content: center; gap: 20px;">
+                <h2><i class="fa-solid fa-sliders"></i> Filtros e Relatórios</h2>
+                <div class="filtros" style="width: 100%;">
+                    <input type="text" id="busca" placeholder="Pesquisar por data ou sacos..." style="margin-bottom: 10px;">
+                    <input type="month" id="filtro-mes">
+                </div>
+                <div class="exportacoes" style="width: 100%; display: flex; gap: 10px;">
+                    <button class="btn-icon" id="btn-limpar-filtros" title="Limpar Filtros" style="width: 50px;"><i class="fa-solid fa-filter-circle-xmark"></i></button>
+                    <button class="btn-pdf" onclick="exportarPDF()" style="flex: 1;"><i class="fa-solid fa-file-pdf"></i> Exportar PDF da Tabela</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- Tabela de Registros -->
+        <section class="tabela-section fade-in" style="margin-top: 20px;">
+            <div class="table-responsive">
+                <table id="tabela-registros">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Valor do Saco</th>
+                            <th>Sacos</th>
+                            <th>Pessoas</th>
+                            <th>Total do Dia</th>
+                            <th>Valor por Pessoa</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-registros"></tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2"><strong>Totais (Filtrados)</strong></td>
+                            <td id="rodape-sacos"><strong>0</strong></td>
+                            <td id="rodape-pessoas"><strong>0</strong></td>
+                            <td id="rodape-total"><strong>R$ 0,00</strong></td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div id="mensagem-vazio" class="mensagem-vazio hidden">
+                <i class="fa-solid fa-folder-open"></i>
+                <p>Nenhum registro encontrado.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
